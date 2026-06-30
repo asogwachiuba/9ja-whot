@@ -1,0 +1,22 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Shared room state. Any signed-in player may read and apply moves.
+    // (Client-authoritative: deeper move validation would require Cloud Functions.)
+    match /rooms/{code} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null;
+      allow delete: if false;
+
+      // A player's private hand: only its owner may READ it, so opponents
+      // cannot peek. Writes stay open because the host deals and command
+      // cards (e.g. General Market) modify other players' hands.
+      match /hands/{uid} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow write: if request.auth != null;
+      }
+    }
+  }
+}
