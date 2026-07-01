@@ -29,6 +29,7 @@ export interface GameState {
   calledShape: Shape | null; // set when a Whot (20) is played
   pendingDraw: number; // accumulated Pick-Two penalty
   winner: string | null;
+  scores: Record<string, number>; // rounds won, keyed by uid (persists across rounds)
   lastAction: string; // human readable log of the most recent action
   createdAt: number;
 }

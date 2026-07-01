@@ -1,11 +1,4 @@
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  runTransaction,
-  setDoc,
-} from 'firebase/firestore';
+import { arrayUnion, doc, getDoc, runTransaction, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { buildDeck, shuffle } from '../game/deck';
 import { canPlay, effectOf, nextTurn } from '../game/rules';
@@ -87,6 +80,7 @@ export async function createRoom(uid: string, name: string): Promise<string> {
       calledShape: null,
       pendingDraw: 0,
       winner: null,
+      scores: { [uid]: 0 },
       lastAction: `${name} created the room`,
       createdAt: Date.now(),
     };
@@ -118,6 +112,7 @@ export async function joinRoom(code: string, uid: string, name: string): Promise
     tx.set(handRef(code, uid), { cards: [] } satisfies HandDoc);
     tx.update(roomRef(code), {
       [`players.${uid}`]: makePlayer(uid, name),
+      [`scores.${uid}`]: game.scores?.[uid] ?? 0,
       turnOrder: [...game.turnOrder, uid],
       lastAction: `${name} joined`,
     });
@@ -206,15 +201,8 @@ export async function playCard(
       throw new Error('You must call a shape when playing a Whot.');
     }
 
-    // General-market (14) makes every other player draw one. Read their hands first.
+    // Everyone except the player draws one when General Market (14) is played.
     const others = game.turnOrder.filter((u) => u !== uid);
-    const otherHands: Record<string, Card[]> = {};
-    if (effect.generalMarket) {
-      for (const u of others) {
-        const s = await tx.get(handRef(code, u));
-        otherHands[u] = (s.data() as HandDoc | undefined)?.cards ?? [];
-      }
-    }
 
     // --- All reads done; begin computing the new state. ---
     let drawPile = [...game.drawPile];
@@ -238,9 +226,14 @@ export async function playCard(
         const res = takeCards(drawPile, discardPile, 1);
         drawPile = res.drawPile;
         discardPile = res.discardPile;
-        const updated = [...otherHands[u], ...res.taken];
-        players[u] = { ...players[u], handCount: updated.length };
-        tx.set(handRef(code, u), { cards: updated } satisfies HandDoc);
+        if (res.taken.length === 0) continue; // market and discard exhausted
+        // Append without reading the (private) hand: arrayUnion needs only
+        // write access, so opponents' hands stay unreadable per the rules.
+        tx.update(handRef(code, u), { cards: arrayUnion(...res.taken) });
+        players[u] = {
+          ...players[u],
+          handCount: players[u].handCount + res.taken.length,
+        };
       }
       log += ' (general market)';
     }
@@ -264,8 +257,7 @@ export async function playCard(
 
     const winner = newHand.length === 0 ? uid : null;
 
-    tx.set(handRef(code, uid), { cards: newHand } satisfies HandDoc);
-    tx.update(roomRef(code), {
+    const updates: Record<string, unknown> = {
       players,
       drawPile,
       discardPile,
@@ -275,7 +267,13 @@ export async function playCard(
       status: winner ? 'finished' : 'playing',
       winner,
       lastAction: winner ? `${players[uid].name} wins!` : log,
-    });
+    };
+    if (winner) {
+      updates[`scores.${uid}`] = (game.scores?.[uid] ?? 0) + 1;
+    }
+
+    tx.set(handRef(code, uid), { cards: newHand } satisfies HandDoc);
+    tx.update(roomRef(code), updates);
   });
 }
 
@@ -333,20 +331,22 @@ export async function sayLastCard(code: string, uid: string): Promise<void> {
   });
 }
 
-/** Host-only: clears the hands subcollection and resets the room to waiting. */
+/** Host-only: resets the room to waiting for a new round (scores are kept). */
 export async function resetRoom(code: string, uid: string): Promise<void> {
-  const snap = await getDoc(roomRef(code));
-  if (!snap.exists()) return;
-  const game = snap.data() as GameState;
-  if (game.hostUid !== uid) throw new Error('Only the host can restart.');
-
-  const handsSnap = await getDocs(collection(db, 'rooms', code, 'hands'));
   await runTransaction(db, async (tx) => {
+    const snap = await tx.get(roomRef(code));
+    if (!snap.exists()) throw new Error('Room not found.');
+    const game = snap.data() as GameState;
+    if (game.hostUid !== uid) throw new Error('Only the host can restart.');
+
     const players = { ...game.players };
-    for (const u of Object.keys(players)) {
+    // Reset each known player's hand via a write (no read needed, so the
+    // private-hand read rule is never violated).
+    for (const u of game.turnOrder) {
       players[u] = { ...players[u], handCount: 0, saidLastCard: false };
+      tx.set(handRef(code, u), { cards: [] } satisfies HandDoc);
     }
-    handsSnap.forEach((d) => tx.set(d.ref, { cards: [] } satisfies HandDoc));
+
     tx.update(roomRef(code), {
       status: 'waiting',
       players,

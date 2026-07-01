@@ -6,12 +6,15 @@
   --paper: #fdfdfb;
   --accent: #f6c453;
   --danger: #e2574c;
-  --shape-circle: #d83a3a;
-  --shape-triangle: #2f7de1;
-  --shape-cross: #2faa6e;
-  --shape-square: #8a5cd1;
-  --shape-star: #e3902a;
-  --shape-whot: #1f2937;
+  --brown: #6b4423;
+  --brown-dark: #4a2f18;
+  /* White-and-brown cards: every shape uses brown ink on a white card. */
+  --shape-circle: var(--brown);
+  --shape-triangle: var(--brown);
+  --shape-cross: var(--brown);
+  --shape-square: var(--brown);
+  --shape-star: var(--brown);
+  --shape-whot: var(--brown);
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 
@@ -123,8 +126,8 @@ body {
   height: 92px;
   border-radius: 10px;
   background: var(--paper);
-  color: var(--shape-whot);
-  border: 2px solid #e2e8f0;
+  color: var(--brown);
+  border: 2px solid var(--brown);
   box-shadow: 0 4px 10px rgba(0,0,0,0.3);
   display: grid;
   place-items: center;
@@ -133,8 +136,8 @@ body {
 }
 .card--small { width: 46px; height: 66px; }
 .card--back {
-  background: repeating-linear-gradient(45deg, #1f3a8a, #1f3a8a 6px, #2747a8 6px, #2747a8 12px);
-  border-color: #0f172a;
+  background: repeating-linear-gradient(45deg, var(--brown-dark), var(--brown-dark) 6px, var(--brown) 6px, var(--brown) 12px);
+  border-color: var(--brown-dark);
 }
 .card--clickable { cursor: pointer; }
 .card--playable { outline: 3px solid var(--accent); transform: translateY(-6px); }
@@ -159,6 +162,15 @@ body {
 .modal--center { text-align: center; align-items: center; }
 .modal h2, .modal h3 { margin: 0; }
 .modal__actions { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+
+/* Scoreboard */
+.scoreboard { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.scoreboard__title { margin: 0; }
+.scoreboard__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.scoreboard__list li { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.06); padding: 8px 12px; border-radius: 10px; }
+.scoreboard__list li.is-you { outline: 1px solid var(--accent); }
+.scoreboard__name { display: flex; gap: 6px; align-items: center; }
+.scoreboard__score { font-size: 1.3rem; font-weight: 800; color: var(--accent); }
 
 .shape-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .shape-choice { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; border-radius: 10px; border: none; background: var(--paper); cursor: pointer; font-weight: 700; }

@@ -9,6 +9,7 @@ import Hand from './Hand';
 import PlayerSeat from './PlayerSeat';
 import ShapePicker from './ShapePicker';
 import GameOver from './GameOver';
+import Scoreboard from './Scoreboard';
 
 interface TableProps {
   code: string;
@@ -22,6 +23,7 @@ export default function Table({ code, uid, onLeave }: TableProps) {
   const [pendingWhot, setPendingWhot] = useState<Card | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [confirmLeave, setConfirmLeave] = useState(false);
 
   if (subError) return <div className="panel error">{subError}</div>;
   if (!game) return <div className="panel">Loading room…</div>;
@@ -60,12 +62,25 @@ export default function Table({ code, uid, onLeave }: TableProps) {
     });
   }
 
+  const leaveModal = confirmLeave ? (
+    <div className="modal-overlay" role="dialog" aria-modal="true">
+      <div className="modal modal--center">
+        <h3>Leave game?</h3>
+        <p className="muted">You'll return to the lobby. You can rejoin later with the room code.</p>
+        <div className="modal__actions">
+          <button className="btn btn--warn" onClick={onLeave}>Leave</button>
+          <button className="btn btn--ghost" onClick={() => setConfirmLeave(false)}>Stay</button>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
   // --- Waiting room ---
   if (game.status === 'waiting') {
     return (
       <div className="room">
         <div className="room__topbar">
-          <button className="btn btn--ghost" onClick={onLeave}>← Leave</button>
+          <button className="btn btn--ghost" onClick={() => setConfirmLeave(true)}>← Leave</button>
           <div className="roomcode" onClick={copyCode} title="Click to copy">
             Room <strong>{code}</strong> {copied ? '(copied!)' : '⧉'}
           </div>
@@ -97,6 +112,10 @@ export default function Table({ code, uid, onLeave }: TableProps) {
           )}
           {actionError && <p className="error">{actionError}</p>}
         </div>
+        <div className="panel">
+          <Scoreboard game={game} uid={uid} />
+        </div>
+        {leaveModal}
       </div>
     );
   }
@@ -109,7 +128,7 @@ export default function Table({ code, uid, onLeave }: TableProps) {
   return (
     <div className="room">
       <div className="room__topbar">
-        <button className="btn btn--ghost" onClick={onLeave}>← Leave</button>
+        <button className="btn btn--ghost" onClick={() => setConfirmLeave(true)}>← Leave</button>
         <div className="roomcode" onClick={copyCode} title="Click to copy">
           Room <strong>{code}</strong> {copied ? '(copied!)' : '⧉'}
         </div>
@@ -176,6 +195,8 @@ export default function Table({ code, uid, onLeave }: TableProps) {
       {pendingWhot && (
         <ShapePicker onPick={handleCallShape} onCancel={() => setPendingWhot(null)} />
       )}
+
+      {leaveModal}
 
       {game.status === 'finished' && (
         <GameOver

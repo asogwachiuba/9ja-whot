@@ -70,7 +70,7 @@ describe('effectOf', () => {
     expect(effectOf(card('circle', 1))).toEqual({ repeatTurn: true });
     expect(effectOf(card('circle', 2))).toEqual({ addDraw: 2 });
     expect(effectOf(card('circle', 8))).toEqual({ skip: 1 });
-    expect(effectOf(card('circle', 14))).toEqual({ generalMarket: true });
+    expect(effectOf(card('circle', 14))).toEqual({ generalMarket: true, repeatTurn: true });
     expect(effectOf(card('whot', 20))).toEqual({ wild: true });
   });
 

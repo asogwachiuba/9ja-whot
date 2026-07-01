@@ -62,7 +62,9 @@ export function effectOf(card: Card): CardEffect {
     case 8:
       return { skip: 1 };
     case 14:
-      return { generalMarket: true };
+      // General Market: everyone else draws one, then the player plays again
+      // and must continue with the same shape (or another 14) or go to market.
+      return { generalMarket: true, repeatTurn: true };
     default:
       return {};
   }

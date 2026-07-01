@@ -1,4 +1,5 @@
 import { GameState } from '../game/types';
+import Scoreboard from './Scoreboard';
 
 interface GameOverProps {
   game: GameState;
@@ -17,6 +18,7 @@ export default function GameOver({ game, uid, onRestart, onLeave }: GameOverProp
       <div className="modal modal--center">
         <h2>{youWon ? 'You win!' : `${winner?.name ?? 'Someone'} wins!`}</h2>
         <p className="muted">Thanks for playing Naija Whot.</p>
+        <Scoreboard game={game} uid={uid} />
         <div className="modal__actions">
           {isHost ? (
             <button type="button" className="btn" onClick={onRestart}>
